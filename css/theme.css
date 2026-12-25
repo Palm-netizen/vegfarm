@@ -410,3 +410,57 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { box-sh
 .sw-meta { font-size: 11.5px; color: var(--ink-soft); line-height: 1.5; }
 .sw-h { font-size: 14px; font-weight: 700; color: var(--ink); margin: 12px 0 8px; }
 .sw-table td:not(:first-child) { text-align: center; }
+
+/* =============================================================
+   คลังต้นกล้าสำรอง (หน้าเพาะ) + ผักเสีย/แผนกู้รอบ
+   ============================================================= */
+.nursery-card { padding: 16px; }
+.ns-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; color: var(--ink); margin-bottom: 10px; }
+.ns-head span { font-size: 11.5px; color: var(--ink-soft); }
+.ns-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ns-box { background: var(--bg); border-radius: 14px; padding: 10px 8px; display: flex; flex-direction: column; gap: 2px; text-align: center; }
+.ns-box span { font-size: 11.5px; font-weight: 700; color: var(--ink-soft); line-height: 1.25; }
+.ns-box span small { font-weight: 500; font-size: 10.5px; }
+.ns-box b { font-family: var(--font-display); font-size: 22px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ns-box > small { font-size: 11px; color: var(--ink-soft); }
+.ns-box.ready { background: var(--primary-tint); }
+.ns-box.ready b { color: var(--primary); }
+.ns-status { font-size: 12.5px; line-height: 1.55; border-radius: 12px; padding: 9px 11px; margin-top: 10px; }
+.ns-status.ok { background: var(--primary-tint); color: var(--primary-dark); }
+.ns-status.warn { background: var(--accent-tint); color: #92400E; }
+[data-theme="dark"] .ns-status.warn { color: #FCD34D; }
+.ns-details { margin-top: 10px; font-size: 13px; }
+.ns-details summary { cursor: pointer; color: var(--primary); font-weight: 700; padding: 4px 0; }
+.ns-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); color: var(--ink); }
+.ns-row:last-child { border-bottom: none; }
+.ns-sub { font-size: 11.5px; color: var(--ink-soft); }
+.ns-left { white-space: nowrap; font-family: var(--font-display); }
+.ns-pill { font-size: 10px; font-weight: 800; border-radius: 999px; padding: 2px 7px; margin-left: 4px; }
+.ns-pill.ready { background: var(--primary-tint); color: var(--primary); }
+.ns-pill.n2 { background: var(--blue-tint); color: var(--chart-line); }
+.ns-pill.n1 { background: var(--bg); color: var(--ink-soft); border: 1px solid var(--line); }
+.ns-note { font-size: 11px; color: var(--ink-faint); margin-top: 8px; line-height: 1.5; }
+.loss-btn { color: var(--danger) !important; }
+.ls-chips { display: flex; gap: 8px; }
+.ls-chips.wrap { flex-wrap: wrap; }
+.ls-chip { flex: 1; border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 12px; padding: 10px 8px; font-family: var(--font-body); font-size: 13px; font-weight: 700; cursor: pointer; }
+.ls-chips.wrap .ls-chip { flex: 0 0 auto; padding: 8px 12px; border-radius: 999px; }
+.ls-chip.active { border-color: var(--danger); background: var(--danger-tint); color: var(--danger); }
+.ls-preview { font-size: 12.5px; color: var(--ink); background: var(--bg); border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
+.rp-done { background: var(--primary-tint); color: var(--primary-dark); font-weight: 700; font-size: 13.5px; border-radius: 12px; padding: 10px 12px; }
+.rp-impact { font-size: 12.5px; color: var(--ink); background: var(--bg); border-radius: 12px; padding: 9px 12px; margin-top: 8px; line-height: 1.55; }
+.rp-opt { border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; background: var(--paper); }
+.rp-opt.ok { border-left-color: var(--primary); }
+.rp-opt.warn { border-left-color: var(--accent); }
+.rp-opt.bad { border-left-color: var(--danger); }
+.rp-t { font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+.rp-tag { font-size: 10.5px; font-weight: 800; color: #fff; background: var(--primary); border-radius: 999px; padding: 2px 8px; margin-left: 4px; }
+.rp-d { font-size: 12.5px; color: var(--ink-soft); line-height: 1.6; margin-bottom: 8px; }
+.rp-d b { color: var(--ink); }
+.rp-opt .btn { width: 100%; }
+.ls-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.ls-tag { font-size: 12px; font-weight: 700; background: var(--danger-tint); color: var(--danger); border-radius: 999px; padding: 4px 10px; }
+.ls-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.ls-row:last-child { border-bottom: none; }
+.ls-main { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13px; color: var(--ink); }
+.ls-main span { font-size: 11.5px; color: var(--ink-soft); }

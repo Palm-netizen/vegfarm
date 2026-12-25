@@ -54,7 +54,7 @@ if('serviceWorker' in navigator){
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <link rel="stylesheet" href="css/style.css?v=58">
-<link rel="stylesheet" href="css/theme.css?v=9">
+<link rel="stylesheet" href="css/theme.css?v=10">
 </head>
 <body>
 
@@ -120,6 +120,7 @@ if('serviceWorker' in navigator){
     <div class="wcols"><div class="wcol">
     <div id="dash-foliar"></div>
     <div id="dash-weather"></div>
+    <div id="dash-nursery"></div>
     <div id="dash-advice"></div>
     <button class="btn btn-outline" style="width:100%;margin-bottom:10px;gap:8px" onclick="openAssistant()">🤖 ถามผู้ช่วยฟาร์ม (เรื่องเพาะ/ผลผลิต/เป้าหมาย)</button>
     <button class="btn btn-outline" style="width:100%;margin-bottom:16px;gap:8px" onclick="openCapacity()">🧮 กำลังการผลิต (Capacity Planner)</button>
@@ -237,6 +238,9 @@ if('serviceWorker' in navigator){
       </div>
     </div>
 
+    <!-- คลังต้นกล้าสำรอง (ประมาณ) -->
+    <div class="card nursery-card" id="nursery-card"></div>
+
     <!-- ดูยอดการเพาะรายคน (เลือกชื่อ + ช่วงวันที่) -->
     <div class="card" id="sower-report-card">
       <div class="card-title">📊 ดูยอดการเพาะรายคน</div>
@@ -343,6 +347,7 @@ if('serviceWorker' in navigator){
 
     <div class="plots-summary" id="plots-summary"></div>
     <button class="btn btn-outline" style="width:100%;margin:0 0 14px;justify-content:center;gap:8px" onclick="openPlotLots()">📦 ดูล็อตการปลูก (จัดกลุ่มแปลงที่ปลูกใน 7 วัน)</button>
+    <button class="btn btn-outline loss-btn" style="width:100%;margin:0 0 14px;justify-content:center;gap:8px" onclick="openLossModal({stage:'plot'})">🗑️ บันทึกผักเสีย / ทิ้งผัก — ดูวิธีกู้รอบ</button>
     <div class="plot-grid" id="plot-grid"></div>
 
     <div class="card" id="plot-detail-section" style="display:none">
@@ -399,6 +404,7 @@ if('serviceWorker' in navigator){
       </div>
       <button class="btn btn-primary" onclick="savePlot()">บันทึกข้อมูลแปลง</button>
       <button class="btn btn-outline" style="width:100%;margin-top:8px" onclick="startNewCycle()">เริ่มรอบปลูกใหม่</button>
+      <button class="btn btn-outline loss-btn" style="width:100%;margin-top:8px" onclick="openLossModal({stage:'plot', plot: selectedPlotCode})">🗑️ ทิ้งผัก / เสียหาย (แปลงนี้)</button>
       <button class="btn btn-danger-outline" style="width:100%;margin-top:8px" onclick="clearPlot()">🧹 เคลียร์ข้อมูลแปลง (รีเซ็ตรอบเป็น 1)</button>
 
       <div class="growth-divider"><span class="gd-label">ประวัติรอบปลูก</span></div>
@@ -1141,6 +1147,16 @@ if('serviceWorker' in navigator){
       <label class="form-label">เป้าผลผลิต/ออเดอร์ (กก./สัปดาห์)</label>
       <input type="number" id="target-kg" class="form-control" min="1" step="1" oninput="previewTarget()">
     </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="form-group">
+        <label class="form-label">ต้นต่อแปลง</label>
+        <input type="number" id="target-ppp" class="form-control" min="1" step="10" oninput="previewTarget()">
+      </div>
+      <div class="form-group">
+        <label class="form-label">ต้นกล้าสำรองพร้อมลง (แปลง)</label>
+        <input type="number" id="target-reserve" class="form-control" min="0" step="1" oninput="previewTarget()">
+      </div>
+    </div>
     <div id="target-preview"></div>
     <button class="btn btn-primary" style="width:100%;margin-top:12px" onclick="saveTargetEditor()">บันทึกเป้าหมาย</button>
   </div>
@@ -1158,6 +1174,21 @@ if('serviceWorker' in navigator){
     </div>
     <div id="seedweek-body"></div>
     <button class="btn btn-outline" style="width:100%;margin-top:12px" onclick="closeSeedWeekly()">ปิด</button>
+  </div>
+</div>
+
+<!-- ===== บันทึกผักเสีย / ทิ้งผัก + แผนกู้รอบ ===== -->
+<div class="modal-overlay" id="loss-modal" onclick="if(event.target===this)closeLossModal()">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <button class="modal-x" onclick="vfCloseModal(this)" aria-label="ปิด">✕</button>
+    <div class="modal-title">🗑️ ผักเสีย / ทิ้งผัก</div>
+    <div class="sw-tabs">
+      <button type="button" class="sw-tab active" data-tab="add" onclick="setLossTab('add')">➕ บันทึก</button>
+      <button type="button" class="sw-tab" data-tab="history" onclick="setLossTab('history')">📋 ประวัติ</button>
+    </div>
+    <div id="loss-body"></div>
+    <button class="btn btn-outline" style="width:100%;margin-top:12px" onclick="closeLossModal()">ปิด</button>
   </div>
 </div>
 
@@ -1308,19 +1339,20 @@ if('serviceWorker' in navigator){
 
 <!-- ===== SCRIPTS (defer = โหลดขนานกัน ไม่บล็อกการแสดงผล รันตามลำดับ) ===== -->
 <script defer src="js/config.js"></script>
-<script defer src="js/supabase.js?v=16"></script>
-<script defer src="js/dashboard.js?v=37"></script>
-<script defer src="js/seeds.js?v=21"></script>
+<script defer src="js/supabase.js?v=17"></script>
+<script defer src="js/dashboard.js?v=38"></script>
+<script defer src="js/seeds.js?v=22"></script>
 <script defer src="js/plots.js?v=24"></script>
 <script defer src="js/problems.js?v=12"></script>
 <script defer src="js/foliar.js?v=2"></script>
 <script defer src="js/weather.js?v=3"></script>
+<script defer src="js/nursery.js?v=1"></script>
 <script defer src="js/calendar.js?v=6"></script>
 <script defer src="js/todos.js?v=6"></script>
 <script defer src="js/finance.js?v=22"></script>
 <script defer src="js/customers.js?v=12"></script>
 <script defer src="js/assistant.js?v=13"></script>
 <script defer src="js/capacity.js?v=3"></script>
-<script defer src="js/app.js?v=18"></script>
+<script defer src="js/app.js?v=19"></script>
 </body>
 </html>

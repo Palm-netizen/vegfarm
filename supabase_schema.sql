@@ -200,9 +200,27 @@ CREATE TABLE IF NOT EXISTS app_settings (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- 15. ผักเสีย / ทิ้งผัก (stage: plot = ในแปลง · nursery = ต้นกล้าในโรงอนุบาล)
+CREATE TABLE IF NOT EXISTS crop_losses (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  loss_date DATE NOT NULL,
+  stage TEXT NOT NULL CHECK (stage IN ('plot','nursery')),
+  plot_code TEXT,
+  seed_batch_id UUID,
+  vegetable_type TEXT,
+  plants_lost INTEGER DEFAULT 0,
+  kg_lost NUMERIC(8,2) DEFAULT 0,
+  whole_plot BOOLEAN DEFAULT FALSE,
+  reason TEXT,
+  note TEXT,
+  expected_harvest DATE,             -- วันที่ผักชุดนี้จะออก (ใช้หักออกจากพยากรณ์)
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- ===========================
 -- Row Level Security (RLS) — allow all (ปรับให้รัดกุมขึ้นได้ภายหลัง)
 -- ===========================
+ALTER TABLE crop_losses         ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app_settings        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE foliar_sprays       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE weekly_batches      ENABLE ROW LEVEL SECURITY;
@@ -224,7 +242,7 @@ DECLARE t TEXT;
 BEGIN
   FOREACH t IN ARRAY ARRAY[
     'seed_batches','plots','plot_cycles','problems','todos',
-    'calendar_activities','income','expenses','customers','personal_expenses','orders','weekly_batches','foliar_sprays','app_settings'
+    'calendar_activities','income','expenses','customers','personal_expenses','orders','weekly_batches','foliar_sprays','app_settings','crop_losses'
   ] LOOP
     EXECUTE format('DROP POLICY IF EXISTS "Allow all" ON %I;', t);
     EXECUTE format('DROP POLICY IF EXISTS "Allow all for authenticated" ON %I;', t);

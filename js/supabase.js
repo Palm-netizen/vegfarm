@@ -230,7 +230,7 @@ async function vfSignOut() {
 const VF_TABLES = [
   'plots', 'seed_batches', 'plot_cycles', 'problems', 'todos',
   'calendar_activities', 'income', 'expenses', 'personal_expenses', 'customers', 'orders',
-  'weekly_batches', 'foliar_sprays', 'app_settings', '_storage_photos'
+  'weekly_batches', 'foliar_sprays', 'app_settings', 'crop_losses', '_storage_photos'
 ];
 
 function exportAllData() {
@@ -312,7 +312,7 @@ function vfVegName(key) { return VF_VEG[key] || key || ''; }
 // weeklyKg = เป้าผลผลิต/ออเดอร์ (กก./สัปดาห์) · seedsPerWeek = เป้าเพาะฟิกทุกฤดู (เผื่อเสียหายจากโรค/แมลง)
 // marioSeeds = มาริโอ้เพาะฟิก/สัปดาห์ ส่วนที่เหลือเป็นของ 애플
 // 2,000 เมล็ด = หน้าร้อน/ฝนเผื่อ ~29% (เกิน 20%) · หน้าหนาว (รอด 80%) เผื่อ ~77%
-const VF_TARGET_DEFAULT = { weeklyKg: 90, seedsPerWeek: 2000, marioSeeds: 200, rev: 2 };
+const VF_TARGET_DEFAULT = { weeklyKg: 90, seedsPerWeek: 2000, marioSeeds: 200, plantsPerPlot: 270, reservePlots: 1, rev: 2 };
 const VF_KG_PER_PLOT = 22.5;                                   // 1 แปลง ≈ 22.5 กก. (90 กก. = 4 แปลง)
 const VF_SPARE_GOAL = 20;                                      // % ที่ควรเผื่อไว้ (โรค/แมลง)
 function vfCleanTarget(t) {
@@ -320,7 +320,10 @@ function vfCleanTarget(t) {
   // ค่าที่บันทึกก่อนเปลี่ยนเป็น 2,000 (rev < 2) → ปรับเป็น 2,000 ครั้งเดียว หลังจากนั้นใช้ค่าที่แก้เอง
   if ((+(t && t.rev) || 0) < 2) x.seedsPerWeek = VF_TARGET_DEFAULT.seedsPerWeek;
   const seeds = +x.seedsPerWeek || 0;
-  return { weeklyKg: +x.weeklyKg || 90, seedsPerWeek: seeds, marioSeeds: Math.min(+x.marioSeeds || 0, seeds), rev: 2 };
+  return { weeklyKg: +x.weeklyKg || 90, seedsPerWeek: seeds, marioSeeds: Math.min(+x.marioSeeds || 0, seeds),
+    plantsPerPlot: +x.plantsPerPlot || 270,                       // ต้นต่อแปลง (ใช้คิดต้นกล้าที่ลงแปลงไปแล้ว)
+    reservePlots: Math.max(0, +(x.reservePlots ?? 1)),           // ต้นกล้าสำรองพร้อมลงแปลง (จำนวนแปลง)
+    rev: 2 };
 }
 let vfTarget = (() => {
   try { return vfCleanTarget(JSON.parse(localStorage.getItem('vf_target') || '{}')); }

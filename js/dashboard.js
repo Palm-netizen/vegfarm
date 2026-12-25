@@ -4,6 +4,7 @@ async function loadDashboard() {
   setLoading(true);
   if (typeof renderFoliarDash === 'function') renderFoliarDash();   // แจ้งเตือนฉีดบำรุงใบ (โหลดแยก ไม่รอ)
   if (typeof renderWeatherDash === 'function') renderWeatherDash();  // พยากรณ์อากาศ (โหลดแยก ไม่รอ)
+  if (typeof renderNurseryDash === 'function') renderNurseryDash();  // เตือนต้นกล้าสำรองต่ำ (โหลดแยก ไม่รอ)
   try {
     const today = new Date().vfDay();
     // วันจันทร์ของสัปดาห์นี้

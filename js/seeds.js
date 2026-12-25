@@ -19,6 +19,7 @@ function currentSeason(d = new Date()) {
 
 // แถบความคืบหน้าเป้าหมายเพาะเดือนนี้ — ใช้กิโลคาดการณ์ (คำนวณตามฤดูแล้ว)
 async function renderSeedGoal() {
+  if (typeof renderNurseryCard === 'function') renderNurseryCard();   // คลังต้นกล้าสำรอง (โหลดแยก)
   const ssEl = document.getElementById('seed-season');
   if (ssEl) {
     const s = currentSeason();
@@ -119,6 +120,8 @@ function openTargetEditor() {
   document.getElementById('target-seeds').value = vfTarget.seedsPerWeek;
   document.getElementById('target-mario').value = vfTarget.marioSeeds;
   document.getElementById('target-kg').value = vfTarget.weeklyKg;
+  document.getElementById('target-ppp').value = vfTarget.plantsPerPlot;
+  document.getElementById('target-reserve').value = vfTarget.reservePlots;
   previewTarget();
   document.getElementById('target-modal').style.display = 'flex';
 }
@@ -127,7 +130,9 @@ function readTargetForm() {
   return {
     seedsPerWeek: parseInt(document.getElementById('target-seeds').value, 10) || 0,
     marioSeeds: parseInt(document.getElementById('target-mario').value, 10) || 0,
-    weeklyKg: parseFloat(document.getElementById('target-kg').value) || 0
+    weeklyKg: parseFloat(document.getElementById('target-kg').value) || 0,
+    plantsPerPlot: parseInt(document.getElementById('target-ppp').value, 10) || 270,
+    reservePlots: Math.max(0, parseInt(document.getElementById('target-reserve').value, 10) || 0)
   };
 }
 function previewTarget() {
@@ -151,6 +156,7 @@ function previewTarget() {
     <div class="tp-sub" style="margin-top:8px">ผลผลิตที่คาดได้/สัปดาห์ เทียบเป้า ${cnt(t.weeklyKg)} กก.</div>
     ${rows}
     <div class="tp-row"><span>🪴 ต้องปลูก/สัปดาห์</span><b>${vfPlotsPerWeek(t.weeklyKg)} แปลง</b></div>
+    <div class="tp-row"><span>🌱 ต้นกล้าสำรองพร้อมลง</span><b>${cnt(t.reservePlots * t.plantsPerPlot)} ต้น (${t.reservePlots} แปลง)</b></div>
   </div>`;
 }
 async function saveTargetEditor() {
@@ -162,6 +168,7 @@ async function saveTargetEditor() {
   closeTargetEditor();
   showToast(`บันทึกเป้าเพาะ ${t.seedsPerWeek.toLocaleString('th-TH')} เมล็ด/สัปดาห์ แล้ว`);
   vfRefreshTargetViews();
+  if (typeof renderNurseryCard === 'function') renderNurseryCard();
   const sw = document.getElementById('seed-sower')?.value;
   if (sw) checkSowerTarget(sw);
 }
@@ -495,6 +502,7 @@ async function deleteSeedBatch(id) {
 let seedWeekTab = 'past';
 let seedWeekCount = 12;
 let seedWeekRows = [];
+let seedWeekLosses = [];
 
 function swISO(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 function swAdd(iso, n) { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return swISO(d); }
@@ -507,8 +515,12 @@ async function openSeedWeekly() {
   seedWeekCount = 12;
   document.getElementById('seedweek-modal').style.display = 'flex';
   document.getElementById('seedweek-body').innerHTML = '<div class="text-sub" style="text-align:center;padding:20px">กำลังโหลด...</div>';
-  const { data } = await db.from('seed_batches').select('seed_date,seed_count,estimated_kg,harvest_date,sower');
+  const [{ data }, lossR] = await Promise.all([
+    db.from('seed_batches').select('seed_date,seed_count,estimated_kg,harvest_date,sower'),
+    db.from('crop_losses').select('kg_lost,expected_harvest')
+  ]);
   seedWeekRows = data || [];
+  seedWeekLosses = (lossR && !lossR.error && lossR.data) || [];   // ผักเสีย → หักออกจากพยากรณ์ผักออก
   setSeedWeekTab(seedWeekTab);
 }
 function closeSeedWeekly() { document.getElementById('seedweek-modal').style.display = 'none'; }
@@ -601,10 +613,12 @@ function renderSeedYield() {
   const thisMon = swMonday(swISO(new Date()));
   const goalW = vfWeeklyTargetKg();
   const harvestOf = b => b.harvest_date || (b.seed_date ? addDays(b.seed_date, 45) : null);
-  const kgIn = (from, toExcl) => seedWeekRows.reduce((s, b) => {
+  const lostIn = (from, toExcl) => seedWeekLosses.reduce((s, l) =>
+    (l.expected_harvest && l.expected_harvest >= from && l.expected_harvest < toExcl) ? s + (parseFloat(l.kg_lost) || 0) : s, 0);
+  const kgIn = (from, toExcl) => Math.max(0, seedWeekRows.reduce((s, b) => {
     const h = harvestOf(b);
     return (h && h >= from && h < toExcl) ? s + (parseFloat(b.estimated_kg) || 0) : s;
-  }, 0);
+  }, 0) - lostIn(from, toExcl));
 
   const weeks = [0, 1, 2, 3, 4, 5, 6, 7].map(i => {
     const ws = swAdd(thisMon, 7 * i);
@@ -645,5 +659,5 @@ function renderSeedYield() {
     <div class="season-table-wrap"><table class="season-table sw-table">
       <thead><tr><th>เดือน</th><th>ผักออก (กก.)</th><th>เป้า (กก.)</th><th>เทียบเป้า</th></tr></thead>
       <tbody>${monthRows}</tbody></table></div>
-    <div class="season-note">คำนวณจากรอบเพาะที่บันทึกไว้: ผักออก ≈ วันเพาะ + 45 วัน · กก. คิดอัตรารอดตามฤดูแล้ว · เป็นค่าประมาณ ของจริงขึ้นกับโรค/แมลง/อากาศ</div>`;
+    <div class="season-note">คำนวณจากรอบเพาะที่บันทึกไว้: ผักออก ≈ วันเพาะ + 45 วัน · กก. คิดอัตรารอดตามฤดูแล้ว · หักผักที่บันทึกว่าเสียแล้ว${(() => { const t = lostIn(thisMon, swAdd(thisMon, 56)); return t ? ` (8 สัปดาห์นี้ −${kgF(t)} กก.)` : ''; })()} · เป็นค่าประมาณ ของจริงขึ้นกับโรค/แมลง/อากาศ</div>`;
 }
